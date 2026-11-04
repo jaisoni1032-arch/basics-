@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linux + Git + GitHub Cheatsheet (Hinglish)</title>
+<style>
+:root{--bg:#141414;--panel:#1c1c1c;--line:#333;--text:#ececec;--mute:#9a9a9a;--amber:#f5a623;--teal:#3fbfa0;--pink:#e86fa8;--blue:#5aa2ff;--green:#58d36b;--term:#0b0b0b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f6f4ef;--panel:#fff;--line:#d8d4c8;--text:#1d1d1d;--mute:#666;--amber:#b86e00;--teal:#14806a;--pink:#b8337a;--blue:#2a6fd6;--green:#2a8a3c;--term:#10151a}}
+:root[data-theme="dark"]{}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 Georgia,"Times New Roman",serif}
+main{max-width:1000px;margin:0 auto;padding:26px 16px 60px}
+h1{font-weight:400;font-size:clamp(26px,5vw,40px);margin:0}
+.sub{color:var(--mute);margin:4px 0 16px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+button,input{font:inherit;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 14px}
+button{cursor:pointer}button:hover{border-color:var(--amber)}
+button.on{background:var(--amber);color:#111;border-color:var(--amber)}
+input{flex:1;min-width:160px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.flow{display:none;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.flow.show{display:grid}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 6px;text-align:center;font-size:13px;background:var(--panel);transition:.3s}
+.box b{display:block;font-weight:400;color:var(--amber);font-size:15px}
+.box.lit{border-color:var(--green);box-shadow:0 0 14px var(--green);transform:translateY(-3px)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h3{margin:0;font:600 17px ui-monospace,Menlo,Consolas,monospace;color:var(--teal)}
+.card p{margin:4px 0 10px;font-size:15px}
+.cat{grid-column:1/-1;margin:14px 0 0;color:var(--amber);font-size:20px}
+.term{background:var(--term);color:#e8e8e8;border-radius:8px;padding:10px;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;min-height:44px;white-space:pre-wrap;overflow-x:auto;margin-top:10px}
+.term .p{color:var(--green)}.term .o{color:#bdbdbd}.term .cur{display:inline-block;width:7px;height:13px;background:#ddd;vertical-align:-2px;animation:b 1s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+.ex{font:13px ui-monospace,Menlo,Consolas,monospace;color:var(--pink)}
+footer{margin-top:30px;color:var(--mute);text-align:center;font-size:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Linux + Git + GitHub Cheatsheet</h1>
+<p class="sub">CSE students ke liye, Hinglish me. Har command pe <b>Run</b> dabao aur terminal simulation dekho.</p>
+<div class="bar" id="tabs"></div>
+<div class="bar"><input id="q" type="search" placeholder="Command search karo (e.g. commit, grep)"></div>
+<div class="flow" id="flow">
+<div class="box" data-i="0"><b>Working Dir</b>tumhari files</div>
+<div class="box" data-i="1"><b>Staging</b>git add ke baad</div>
+<div class="box" data-i="2"><b>Local Repo</b>git commit ke baad</div>
+<div class="box" data-i="3"><b>GitHub</b>git push ke baad</div>
+</div>
+<div class="grid" id="list"></div>
+<footer>Tip: Terminal me <code>Tab</code> se auto-complete hota hai, <code>Ctrl+C</code> se command cancel.</footer>
+</main>
+<script>
+const P={
+Linux:["user@pc:~$ ",[
+["📂 Navigation aur Files"],
+["pwd","Abhi kis folder me ho, wo batata hai","pwd","/home/user/project"],
+["ls","Folder ki files dikhata hai (-l detail, -a hidden)","ls -la","total 12\ndrwxr-xr-x 3 user user 4096 .\n-rw-r--r-- 1 user user  220 notes.txt\ndrwxr-xr-x 2 user user 4096 src"],
+["cd","Folder change karta hai","cd src","(ab tum src folder me ho)"],
+["mkdir","Naya folder banata hai","mkdir -p a/b/c","(a/b/c folders ban gaye)"],
+["touch","Khali file banata hai","touch app.py","(app.py ban gayi)"],
+["cp","File copy karta hai","cp a.txt b.txt","(a.txt ki copy b.txt me)"],
+["mv","File move ya rename karta hai","mv old.txt new.txt","(old.txt ka naam new.txt ho gaya)"],
+["rm","File/folder delete karta hai. Dhyan se, recycle bin nahi hota!","rm -r junk","(junk folder delete)"],
+["📄 File Content"],
+["cat","Puri file ka content dikhata hai","cat hello.txt","Namaste Linux!\nAaj class bunk nahi karni."],
+["head / tail","Shuru ya aakhir ki lines (default 10)","head -n 2 log.txt","line 1: server start\nline 2: connected"],
+["wc","Lines, words, characters count","wc -l log.txt","42 log.txt"],
+["🔍 Search"],
+["grep","File ke andar text dhundhta hai","grep -n error log.txt","17:error: file not found\n29:error: timeout"],
+["find","Files dhundhta hai naam se","find . -name \"*.py\"","./app.py\n./src/main.py"],
+["🔐 Permissions"],
+["chmod","Permission change (r=4, w=2, x=1)","chmod 755 run.sh","(owner: rwx, baaki: r-x)"],
+["sudo","Admin (root) banke command chalata hai","sudo apt update","[sudo] password for user: ****\nHit:1 archive.ubuntu.com\nReading package lists... Done"],
+["whoami","Current user ka naam","whoami","user"],
+["⚙️ Process aur System"],
+["ps","Chal rahe processes dikhata hai","ps aux | grep python","user 4021 0.3 1.2 python3 app.py"],
+["kill","Process band karta hai (PID se)","kill 4021","[1]+ Terminated  python3 app.py"],
+["top","Live CPU/RAM usage","top","Tasks: 212 total, 1 running\n%Cpu(s): 7.5 us\nMiB Mem: 7900 total, 3100 free"],
+["df / du","Disk space aur folder size","df -h","Filesystem  Size  Used Avail Use%\n/dev/sda1    98G   41G   52G  45%"],
+["🌐 Network aur Extras"],
+["ping","Network chal raha hai ya nahi check","ping -c 2 google.com","64 bytes from google.com: time=21 ms\n64 bytes from google.com: time=19 ms"],
+["ssh","Remote server pe login","ssh user@192.168.1.5","user@192.168.1.5 password: ****\nWelcome to Ubuntu 24.04"],
+["curl / wget","Internet se data/file download","curl -O example.com/a.zip","100  2.1M  100  2.1M  done"],
+["tar","Files compress/extract (zip jaisa)","tar -xzf data.tar.gz","(data.tar.gz extract ho gayi)"],
+["history","Pehle chalayi commands ki list","history | tail -3","  98  git status\n  99  ls\n 100  history | tail -3"],
+["man","Kisi bhi command ka manual","man ls","LS(1)  User Commands\nNAME: ls - list directory contents"]
+]],
+Git:["user@pc:~/proj$ ",[
+["🚀 Shuruaat"],
+["git config","Naam aur email set karta hai (ek baar)","git config --global user.name \"Rahul\"","(naam save ho gaya)",[]],
+["git init","Naya local repo banata hai","git init","Initialized empty Git repository in .git/",[2]],
+["git clone","GitHub se repo copy karta hai","git clone https://github.com/user/app.git","Cloning into 'app'...\nReceiving objects: 100% (54/54), done.",[3,2,0]],
+["📝 Roz ka Kaam"],
+["git status","Kaunsi files badli, staged hain, wo dikhata hai","git status","On branch main\nChanges not staged for commit:\n  modified: app.py\nUntracked files:\n  notes.txt",[0]],
+["git add","Changes ko staging area me daalta hai","git add .","(saari changes staged)",[0,1]],
+["git commit","Staged changes ka snapshot (save point) banata hai","git commit -m \"login page add kiya\"","[main a1b2c3d] login page add kiya\n 2 files changed, 34 insertions(+)",[1,2]],
+["git log","Commit history dikhata hai","git log --oneline","a1b2c3d login page add kiya\n9f8e7d6 first commit",[2]],
+["git diff","Kya badla, line by line dikhata hai","git diff","- print(\"hi\")\n+ print(\"namaste\")",[0]],
+["🌿 Branches"],
+["git branch","Branches ki list ya nayi branch","git branch feature-login","(feature-login branch ban gayi)",[2]],
+["git switch","Branch badalta hai","git switch feature-login","Switched to branch 'feature-login'",[2]],
+["git merge","Dusri branch ko current me jod deta hai","git merge feature-login","Updating 9f8e7d6..a1b2c3d\nFast-forward\n 1 file changed, 12 insertions(+)",[2]],
+["git stash","Adhoora kaam temporarily side me rakhta hai","git stash","Saved working directory and index state",[0]],
+["git rebase","Commits ko nayi base ke upar replay karta hai (history seedhi)","git rebase main","Successfully rebased and updated refs/heads/feature-login.",[2]],
+["⏪ Galti Sudhaarna"],
+["git restore","File ki changes wapas purani kar deta hai","git restore app.py","(app.py purani state me)",[0]],
+["git reset","Staging ya commit peeche karta hai","git reset --soft HEAD~1","(last commit undo, changes staged hain)",[2,1]],
+["git revert","Purane commit ko undo karne wala naya commit","git revert a1b2c3d","[main 5e6f7a8] Revert \"login page add kiya\"",[2]],
+["git tag","Version ka label lagata hai","git tag v1.0","(v1.0 tag laga)",[2]]
+]],
+GitHub:["user@pc:~/proj$ ",[
+["🔗 Remote se Connect"],
+["git remote add","Local repo ko GitHub repo se jodta hai","git remote add origin https://github.com/user/app.git","(origin set ho gaya)",[2,3]],
+["git remote -v","Remote links dikhata hai","git remote -v","origin  https://github.com/user/app.git (fetch)\norigin  https://github.com/user/app.git (push)",[3]],
+["git push","Local commits GitHub pe bhejta hai","git push -u origin main","Enumerating objects: 5, done.\nTo github.com:user/app.git\n * [new branch] main -> main",[2,3]],
+["git pull","GitHub ke naye changes laata hai (fetch + merge)","git pull origin main","From github.com:user/app\nUpdating 9f8e7d6..a1b2c3d\n 1 file changed",[3,2,0]],
+["git fetch","Changes sirf download karta hai, merge nahi","git fetch origin","From github.com:user/app\n   9f8e7d6..a1b2c3d  main -> origin/main",[3,2]],
+["🔑 Login aur SSH"],
+["ssh-keygen","SSH key banata hai (password ke bina push)","ssh-keygen -t ed25519","Generating public/private key pair...\nYour public key: ~/.ssh/id_ed25519.pub\n(is key ko GitHub Settings > SSH keys me paste karo)",[]],
+["gh auth login","GitHub CLI se login","gh auth login","? Login with a web browser\n✓ Logged in as user",[]],
+["🤝 Pull Request aur Issues"],
+["gh repo create","Terminal se naya GitHub repo","gh repo create app --public","✓ Created repository user/app on GitHub",[3]],
+["gh pr create","Pull Request (PR) kholta hai: 'meri branch merge kar do'","gh pr create --fill","Creating pull request for feature-login into main\nhttps://github.com/user/app/pull/7",[2,3]],
+["gh pr list","Open PRs ki list","gh pr list","#7  login page add kiya  feature-login",[3]],
+["gh pr merge","PR ko main me merge karta hai","gh pr merge 7 --squash","✓ Squashed and merged pull request #7",[3]],
+["gh issue create","Bug ya kaam ka issue banata hai","gh issue create -t \"Login crash\"","https://github.com/user/app/issues/12",[3]]
+]]
+};
+const $=s=>document.querySelector(s),tabs=$('#tabs'),list=$('#list'),flow=$('#flow'),boxes=[...flow.children];
+let cur='Linux';
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+Object.keys(P).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>{cur=k;render()};tabs.appendChild(b)});
+function render(){
+  [...tabs.children].forEach(b=>b.classList.toggle('on',b.textContent===cur));
+  flow.classList.toggle('show',cur!=='Linux');
+  const f=$('#q').value.toLowerCase().trim();let html='',pend='';
+  P[cur][1].forEach((r,i)=>{
+    if(r.length===1){pend='<h2 class="cat">'+r[0]+'</h2>';return}
+    if(f&&!(r[0]+r[1]+r[2]).toLowerCase().includes(f))return;
+    html+=pend;pend='';
+    html+='<div class="card"><h3>'+esc(r[0])+'</h3><p>'+esc(r[1])+'</p><div class="ex">$ '+esc(r[2])+'</div><button data-i="'+i+'" style="margin-top:8px">▶ Run</button><div class="term" id="t'+i+'"><span class="p">'+esc(P[cur][0])+'</span><span class="cur"></span></div></div>';
+  });
+  list.innerHTML=html||'<p class="sub">Kuch nahi mila. Dusra naam try karo.</p>';
+}
+const tok={};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function run(i){
+  const r=P[cur][1][i],pr=P[cur][0],t=document.getElementById('t'+i),my=tok[i]=(tok[i]||0)+1;
+  t.innerHTML='<span class="p">'+esc(pr)+'</span><span id="ty"></span><span class="cur"></span>';
+  const ty=t.querySelector('#ty');ty.removeAttribute('id');
+  for(const ch of r[2]){if(tok[i]!==my)return;ty.textContent+=ch;await wait(28)}
+  await wait(250);t.querySelector('.cur').remove();
+  const lines=r[3].split('\n');
+  for(const l of lines){if(tok[i]!==my)return;t.insertAdjacentHTML('beforeend','\n<span class="o">'+esc(l)+'</span>');await wait(220)}
+  t.insertAdjacentHTML('beforeend','\n<span class="p">'+esc(pr)+'</span><span class="cur"></span>');
+  if(r[4]&&r[4].length&&cur!=='Linux'){for(const b of boxes)b.classList.remove('lit');for(const k of r[4]){boxes[k].classList.add('lit');await wait(550)}}
+}
+list.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)run(+b.dataset.i)});
+$('#q').addEventListener('input',render);
+render();
+</script>
+</body>
+</html>
